@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Routing.App", "Routing.App\Routing.App.csproj", "{57B7FEA3-3720-481D-918C-F4B910DDA10E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Routing.Core", "Routing.Core\Routing.Core.csproj", "{49E3F889-DF65-4894-8125-752109D4375F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Routing.Abstractions", "Routing.Abstractions\Routing.Abstractions.csproj", "{0D5C1CDF-D52B-408C-9037-F8B0AD2E4D1B}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{57B7FEA3-3720-481D-918C-F4B910DDA10E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{57B7FEA3-3720-481D-918C-F4B910DDA10E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{57B7FEA3-3720-481D-918C-F4B910DDA10E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{57B7FEA3-3720-481D-918C-F4B910DDA10E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{49E3F889-DF65-4894-8125-752109D4375F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{49E3F889-DF65-4894-8125-752109D4375F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{49E3F889-DF65-4894-8125-752109D4375F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{49E3F889-DF65-4894-8125-752109D4375F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0D5C1CDF-D52B-408C-9037-F8B0AD2E4D1B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0D5C1CDF-D52B-408C-9037-F8B0AD2E4D1B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0D5C1CDF-D52B-408C-9037-F8B0AD2E4D1B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0D5C1CDF-D52B-408C-9037-F8B0AD2E4D1B}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
