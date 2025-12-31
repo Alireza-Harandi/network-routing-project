@@ -8,7 +8,9 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\Routing.Abstractions\Routing.Abstractions.csproj" />
       <ProjectReference Include="..\Routing.Core\Routing.Core.csproj" />
+      <ProjectReference Include="..\Routing.Logic\Routing.Logic.csproj" />
     </ItemGroup>
 
 </Project>
