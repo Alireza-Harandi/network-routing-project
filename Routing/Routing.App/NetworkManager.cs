@@ -9,10 +9,10 @@ namespace Routing.App;
 public class NetworkManager
 {
     private readonly List<Router> _routers = new();
-    private readonly ILogger _logger;
+    private readonly ConsoleLogger _logger;
     private readonly FloodingService _floodingService;
 
-    public NetworkManager(ILogger logger, FloodingService floodingService)
+    public NetworkManager(ConsoleLogger logger, FloodingService floodingService)
     {
         _logger = logger;
         _floodingService = floodingService;
