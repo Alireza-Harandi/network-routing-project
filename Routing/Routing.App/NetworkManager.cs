@@ -30,7 +30,31 @@ public class NetworkManager
         }
     }
 
-    
+    public bool RunTick()
+    {
+        bool hasActivity = false;
 
+        foreach (var router in _routers)
+        {
+            while (router.IncomingLsaQueue.Count > 0)
+            {
+                var lsa = router.IncomingLsaQueue.Dequeue();
+                _floodingService.ProcessLsa(router, lsa);
+                hasActivity = true;
+            }
+
+            while (router.OutgoingQueue.Count > 0)
+            {
+                var lsaToFlood = router.OutgoingQueue.Dequeue();
+                DeliverToNeighbors(router, lsaToFlood);
+                hasActivity = true;
+            }
+        }
+
+        return hasActivity;
+    }
+
+    
+    
    
 }
