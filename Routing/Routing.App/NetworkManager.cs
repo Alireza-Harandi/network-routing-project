@@ -86,6 +86,46 @@ public void ComputeAllRoutingTables()
 }
 
 
+public void SendPacket(Packet packet)
+{
+    _logger.Log($"start sending packet from {packet.SourceId} to {packet.DestinationId} ");
+    
+    var currentRouter = _routers.FirstOrDefault(r => r.Id == packet.SourceId);
+    int hopCount = 0;
+
+    while (currentRouter != null)
+    {
+        _logger.Log($"packet is in {currentRouter.Id} router");
+
+        if (currentRouter.Id == packet.DestinationId)
+        {
+            _logger.Log($"packet achieved the destination successfully! Message: {packet.Payload}");
+            return;
+        }
+
+        if (currentRouter.RoutingTable.TryGetValue(packet.DestinationId, out var entry))
+        {
+            string nextHopId = entry.NextHopId;
+            _logger.Log($"Routing: Destination {packet.DestinationId} -> Next Hop: {nextHopId} (Total Cost: {entry.TotalCost})");
+            
+            currentRouter = _routers.FirstOrDefault(r => r.Id == nextHopId);
+            hopCount++;
+        }
+        else
+        {
+            _logger.Log($"Error: Route to destination {packet.DestinationId} not found in router {currentRouter.Id}! Packet dropped (Drop).");
+            return;
+        }
+
+        if (hopCount > _routers.Count) 
+        {
+            _logger.Log("Error: packet is in loop!");
+            return;
+        }
+    }
+}
+
+
     
    
 }
