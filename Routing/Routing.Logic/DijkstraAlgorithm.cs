@@ -32,5 +32,17 @@ public class DijkstraAlgorithm : IRoutingAlgorithm
 
         return routingTable;
     }
+    
+    
+    
+    private string FindNextHop(string destId, string sourceId, Dictionary<string, string?> parents)
+    {
+        string current = destId;
+        while (parents[current] != sourceId && parents[current] != null)
+        {
+            current = parents[current]!;
+        }
+        return current;
+    }
 
 }
