@@ -67,6 +67,25 @@ public class NetworkManager
     }
 
     
+public void ComputeAllRoutingTables()
+{
+    _logger.Log("start dijkstra calculating for all routers...");
+    foreach (var router in _routers)
+    {
+        IRoutingAlgorithm algorithm = new DijkstraAlgorithm(); 
+        router.RoutingTable.Clear();
+        
+        var table = algorithm.CalculateRoutingTable(router.LSDB, router.Id);
+        
+        foreach (var entry in table)
+        {
+            router.RoutingTable[entry.Key] = entry.Value;
+        }
+    }
+    _logger.Log("all Routing Tables have been filled and calculated...");
+}
+
+
     
    
 }
