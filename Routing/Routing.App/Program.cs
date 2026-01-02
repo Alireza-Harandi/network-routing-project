@@ -1,4 +1,5 @@
-﻿using Routing.Core;
+﻿using System.Threading.Channels;
+using Routing.Core;
 using Routing.App;
 using Routing.Logic;
 using Routing.Abstractions;
@@ -40,5 +41,23 @@ class Program
 
         logger.Log("Network is stable now.");
         logger.Log($"Router R1 include {r1.LSDB.Count} nodes.");
+        Console.WriteLine("----------------------------------------");
+        
+        
+        network.ComputeAllRoutingTables();
+
+        logger.Log("Routing Table router R1:");
+        foreach (var entry in r1.RoutingTable.Values)
+        {
+            logger.Log($"Destination: {entry.DestinationId} | next step: {entry.NextHopId} | cost: {entry.TotalCost}");
+        }
+
+        var testPacket = new Packet(
+            SourceId: "R1", 
+            DestinationId: "R4", 
+            Payload: "This message is delivered!"
+        );
+
+        network.SendPacket(testPacket);
     }
 }

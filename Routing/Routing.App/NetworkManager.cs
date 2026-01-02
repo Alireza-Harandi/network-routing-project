@@ -67,6 +67,65 @@ public class NetworkManager
     }
 
     
+public void ComputeAllRoutingTables()
+{
+    _logger.Log("start dijkstra calculating for all routers...");
+    foreach (var router in _routers)
+    {
+        IRoutingAlgorithm algorithm = new DijkstraAlgorithm(); 
+        router.RoutingTable.Clear();
+        
+        var table = algorithm.CalculateRoutingTable(router.LSDB, router.Id);
+        
+        foreach (var entry in table)
+        {
+            router.RoutingTable[entry.Key] = entry.Value;
+        }
+    }
+    _logger.Log("all Routing Tables have been filled and calculated...");
+}
+
+
+public void SendPacket(Packet packet)
+{
+    _logger.Log($"start sending packet from {packet.SourceId} to {packet.DestinationId} ");
+    
+    var currentRouter = _routers.FirstOrDefault(r => r.Id == packet.SourceId);
+    int hopCount = 0;
+
+    while (currentRouter != null)
+    {
+        _logger.Log($"packet is in {currentRouter.Id} router");
+
+        if (currentRouter.Id == packet.DestinationId)
+        {
+            _logger.Log($"packet achieved the destination successfully! Message: {packet.Payload}");
+            return;
+        }
+
+        if (currentRouter.RoutingTable.TryGetValue(packet.DestinationId, out var entry))
+        {
+            string nextHopId = entry.NextHopId;
+            _logger.Log($"Routing: Destination {packet.DestinationId} -> Next Hop: {nextHopId} (Total Cost: {entry.TotalCost})");
+            
+            currentRouter = _routers.FirstOrDefault(r => r.Id == nextHopId);
+            hopCount++;
+        }
+        else
+        {
+            _logger.Log($"Error: Route to destination {packet.DestinationId} not found in router {currentRouter.Id}! Packet dropped (Drop).");
+            return;
+        }
+
+        if (hopCount > _routers.Count) 
+        {
+            _logger.Log("Error: packet is in loop!");
+            return;
+        }
+    }
+}
+
+
     
    
 }
