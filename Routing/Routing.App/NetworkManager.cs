@@ -53,6 +53,18 @@ public class NetworkManager
 
         return hasActivity;
     }
+    
+    private void DeliverToNeighbors(Router source, LSA lsa)
+    {
+        foreach (var link in source.Neighbors)
+        {
+            var neighbor = _routers.FirstOrDefault(r => r.Id == link.DestinationId);
+            if (neighbor != null)
+            {
+                neighbor.IncomingLsaQueue.Enqueue(lsa);
+            }
+        }
+    }
 
     
     
