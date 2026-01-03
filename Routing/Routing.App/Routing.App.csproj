@@ -2,15 +2,18 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <TargetFramework>net8.0</TargetFramework>
+        <TargetFramework>net8.0-windows</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+
+        <UseWindowsForms>true</UseWindowsForms>
     </PropertyGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\Routing.Abstractions\Routing.Abstractions.csproj" />
-      <ProjectReference Include="..\Routing.Core\Routing.Core.csproj" />
-      <ProjectReference Include="..\Routing.Logic\Routing.Logic.csproj" />
+        <ProjectReference Include="..\Routing.Abstractions\Routing.Abstractions.csproj" />
+        <ProjectReference Include="..\Routing.Core\Routing.Core.csproj" />
+        <ProjectReference Include="..\Routing.Logic\Routing.Logic.csproj" />
+        <ProjectReference Include="..\Routing.Visualizer\Routing.Visualizer.csproj" />
     </ItemGroup>
 
 </Project>

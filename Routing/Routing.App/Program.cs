@@ -1,76 +1,73 @@
 ﻿using Routing.Core;
 using Routing.Logic;
+using Routing.Visualizer;
 
 namespace Routing.App;
 
 abstract class Program
 {
+    [STAThread]
     static void Main()
     {
+        var vizForm = new Form1();
+        Thread uiThread = new Thread(() => { Application.Run(vizForm); });
+        uiThread.SetApartmentState(ApartmentState.STA);
+        uiThread.IsBackground = true;
+        uiThread.Start();
+
+        Thread.Sleep(2000);
+        
         var logger = new ConsoleLogger();
-        var floodingService = new FloodingService(logger);
-        var networkManager = new NetworkManager(logger, floodingService);
+        var fs = new FloodingService(logger);
+        var nm = new NetworkManager(logger, fs, vizForm);
+        
+        var r1 = new Router("R1"); var r2 = new Router("R2");
+        var r3 = new Router("R3"); var r4 = new Router("R4");
+        var r5 = new Router("R5"); var r6 = new Router("R6");
+        var r7 = new Router("R7"); var r8 = new Router("R8");
+        
+        Connect(r1, r2, 5); Connect(r2, r3, 5); Connect(r3, r4, 5);
+        Connect(r5, r6, 5); Connect(r6, r7, 5); Connect(r7, r8, 5);
+        Connect(r1, r5, 10); Connect(r2, r6, 10);
+        Connect(r3, r7, 10); Connect(r4, r8, 10);
+        Connect(r2, r5, 2);
+        Connect(r3, r8, 1);
+        
+        nm.AddRouter(r1);
+        nm.AddRouter(r2);
+        nm.AddRouter(r3);
+        nm.AddRouter(r4);
+        nm.AddRouter(r5);
+        nm.AddRouter(r6);
+        nm.AddRouter(r7);
+        nm.AddRouter(r8);
+        vizForm.UpdateTopology([r1, r2, r3, r4, r5, r6, r7, r8]);
+        
+        Console.WriteLine("Discovery...");
+        nm.StartDiscovery();
+        RunSimulationLoop(nm);
+        Console.WriteLine("Calculation...");
+        nm.ComputeAllRoutingTables();
+        Console.WriteLine("\n--- Sending Packet R1 -> R8 ---");
+        nm.SendPacket(new Packet("R1", "R8", "Hello Complex World"));
 
-        var r1 = new Router("R1");
-        var r2 = new Router("R2");
-        var r3 = new Router("R3");
-        var r4 = new Router("R4");
-        var r5 = new Router("R5");
-        
-        Connect(r1, r2, 10);
-        Connect(r1, r3, 5);
-        Connect(r3, r2, 2);
-        Connect(r2, r4, 1);
-        Connect(r3, r5, 6);
-        Connect(r4, r5, 1);
-        
-        networkManager.AddRouter(r1);
-        networkManager.AddRouter(r2);
-        networkManager.AddRouter(r3);
-        networkManager.AddRouter(r4);
-        networkManager.AddRouter(r5);
-        
-        Console.WriteLine("Flooding (Initial) ----");
-        networkManager.StartDiscovery();
-        RunSimulationLoop(networkManager);
-        Console.WriteLine("\nCalculating Routing Tables (Initial) ----");
-        networkManager.ComputeAllRoutingTables();
-        Console.WriteLine("\nSending Packet (Normal State) ----");
-        // R1 -> R3 -> R2 -> R4 -> R5 : cost=9
-        var packet = new Packet("R1", "R5", "Normal Packet");
-        networkManager.SendPacket(packet);
-
-        Console.WriteLine("\n\n!!! LINK FAILURE SIMULATION !!!");
-        Console.WriteLine("Disconnecting R3 <---> R2 ----");
-        networkManager.DisconnectLink("R3", "R2");
-        Console.WriteLine("\nFlooding (Update Topology) ----");
-        RunSimulationLoop(networkManager);
-        Console.WriteLine("\nCalculating Routing Tables (New Topology) ----");
-        networkManager.ComputeAllRoutingTables();
-        Console.WriteLine("\nSending Packet (Recovered State) ----");
-        // R1 -> R3 -> R5 : cost = 6+5 = 11
-        // R1 -> R2 -> R4 -> R5 : cost = 12
-        var rescuePacket = new Packet("R1", "R5", "Rescue Packet");
-        networkManager.SendPacket(rescuePacket);
-        Console.WriteLine("\nFinish ---");
-        Console.ReadKey();
+        Console.WriteLine("\n--- CUTTING LINK R3-R8 (The Shortcut) ---");
+        Thread.Sleep(2000);
+        nm.DisconnectLink("R3", "R8");
+        RunSimulationLoop(nm);
+        nm.ComputeAllRoutingTables();
+        Console.WriteLine("\n--- Sending Packet R1 -> R8 (After Cut) ---");
+        nm.SendPacket(new Packet("R1", "R8", "Recovery Path"));
+        Console.WriteLine("Finish ----");
     }
-    
-    static void RunSimulationLoop(NetworkManager networkManager)
+
+    static void RunSimulationLoop(NetworkManager nm)
     {
-        int ticks = 0;
-        bool isStable = false;
-        while (!isStable)
+        bool stable = false;
+        while (!stable)
         {
-            ticks++;
-            bool activity = networkManager.RunTick();
-            if (!activity)
-            {
-                isStable = true;
-                Console.WriteLine($"Network Converged (Stable) after {ticks} ticks.");
-            }
-            else
-                Thread.Sleep(50);
+            stable = !nm.RunTick();
+            Thread.Sleep(50);
         }
     }
     
