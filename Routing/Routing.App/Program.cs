@@ -1,5 +1,7 @@
 ﻿using Routing.Core;
 using Routing.Logic;
+using Routing.Abstractions;
+using System.Threading;
 using Routing.Visualizer;
 
 namespace Routing.App;
@@ -15,7 +17,7 @@ abstract class Program
         uiThread.IsBackground = true;
         uiThread.Start();
 
-        Thread.Sleep(2000);
+        Thread.Sleep(1000);
         
         var logger = new ConsoleLogger();
         var fs = new FloodingService(logger);
@@ -31,44 +33,37 @@ abstract class Program
         Connect(r1, r5, 10); Connect(r2, r6, 10);
         Connect(r3, r7, 10); Connect(r4, r8, 10);
         Connect(r2, r5, 2);
-        Connect(r3, r8, 1);
+        Connect(r3, r8, 1); 
         
-        nm.AddRouter(r1);
-        nm.AddRouter(r2);
-        nm.AddRouter(r3);
-        nm.AddRouter(r4);
-        nm.AddRouter(r5);
-        nm.AddRouter(r6);
-        nm.AddRouter(r7);
-        nm.AddRouter(r8);
-        vizForm.UpdateTopology([r1, r2, r3, r4, r5, r6, r7, r8]);
-        
-        Console.WriteLine("Discovery...");
+        Router[] allRouters = { r1, r2, r3, r4, r5, r6, r7, r8 };
+        foreach (var r in allRouters) nm.AddRouter(r);
+        vizForm.UpdateTopology(allRouters.ToList());
+        Console.WriteLine("\n>>> RUNNING DIJKSTRA (WITH ECMP) <<<");
         nm.StartDiscovery();
         RunSimulationLoop(nm);
-        Console.WriteLine("Calculation...");
-        nm.ComputeAllRoutingTables();
+        nm.ComputeAllRoutingTables(new DijkstraAlgorithm());
+        
         Console.WriteLine("\n--- Sending Packet R1 -> R8 ---");
-        nm.SendPacket(new Packet("R1", "R8", "Hello Complex World"));
+        nm.SendPacket(new Packet("R1", "R8", "Testing Dijkstra Path"));
 
-        Console.WriteLine("\n--- CUTTING LINK R3-R8 (The Shortcut) ---");
-        Thread.Sleep(2000);
+        Console.WriteLine("\n>>> LINK FAILURE SCENARIO: R3-R8 CUT <<<");
+        Thread.Sleep(3000); 
         nm.DisconnectLink("R3", "R8");
-        RunSimulationLoop(nm);
-        nm.ComputeAllRoutingTables();
-        Console.WriteLine("\n--- Sending Packet R1 -> R8 (After Cut) ---");
-        nm.SendPacket(new Packet("R1", "R8", "Recovery Path"));
-        Console.WriteLine("Finish ----");
+        RunSimulationLoop(nm); 
+        
+        Console.WriteLine("\n>>> SWITCHING TO RIP ALGORITHM FOR RECOVERY <<<");
+        nm.ComputeAllRoutingTables(new RipAlgorithm());
+        
+        Console.WriteLine("\n--- Sending Packet R1 -> R8 (Recovery Mode) ---");
+        nm.SendPacket(new Packet("R1", "R8", "Re-routed via RIP"));
+
+        Console.WriteLine("\n--- Simulation Finished ---");
+        Console.ReadKey();
     }
 
     static void RunSimulationLoop(NetworkManager nm)
     {
-        bool stable = false;
-        while (!stable)
-        {
-            stable = !nm.RunTick();
-            Thread.Sleep(50);
-        }
+        while (nm.RunTick()) { Thread.Sleep(50); }
     }
     
     static void Connect(Router a, Router b, int cost)
