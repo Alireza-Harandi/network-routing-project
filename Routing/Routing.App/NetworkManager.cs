@@ -1,6 +1,10 @@
 ﻿using Routing.Core;
 using Routing.Abstractions;
 using Routing.Logic;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using Microsoft.VisualBasic.Logging;
 
 namespace Routing.App;
 
@@ -12,7 +16,7 @@ public class NetworkManager(ILogger logger, IFloodingService floodingService, IN
 
     public void StartDiscovery()
     {
-        logger.Log("start flooding process...");
+        logger.Log("[PROTO] Initializing Link-State Discovery...");
         foreach (var router in _routers)
         {
             var initialLsa = floodingService.GenerateInitialLsa(router);
@@ -41,8 +45,10 @@ public class NetworkManager(ILogger logger, IFloodingService floodingService, IN
             }
         }
 
-        if (hasActivity || _routers.Count > 0)
-            visualizer?.UpdateTopology([.._routers]);
+        if (hasActivity)
+        {
+            visualizer?.UpdateTopology([.. _routers]);
+        }
 
         return hasActivity;
     }
@@ -56,80 +62,86 @@ public class NetworkManager(ILogger logger, IFloodingService floodingService, IN
         }
     }
 
-    public void ComputeAllRoutingTables()
+    public void ComputeAllRoutingTables(IRoutingAlgorithm algorithm)
     {
-        logger.Log("start dijkstra calculating for all routers...");
+        logger.Log($"[SPF] Executing algorithm: {algorithm.GetType().Name}");
         foreach (var router in _routers)
         {
-            IRoutingAlgorithm algorithm = new DijkstraAlgorithm();
             router.RoutingTable.Clear();
             var table = algorithm.CalculateRoutingTable(router.Lsdb, router.Id);
-
             foreach (var entry in table)
             {
                 router.RoutingTable[entry.Key] = entry.Value;
             }
         }
-
-        logger.Log("all Routing Tables have been filled and calculated...");
+        logger.Log("[SPF] RIB (Routing Information Base) updated for all nodes.");
     }
 
     public void SendPacket(Packet packet)
     {
-        string msg = $"Sending Packet: {packet.SourceId} -> {packet.DestinationId}";
-        logger.Log(msg);
-
+        logger.Log($"[TRAFFIC] New Packet: {packet.SourceId} -> {packet.DestinationId} (Payload: {packet.Payload})");
+        
         var currentRouter = _routers.FirstOrDefault(r => r.Id == packet.SourceId);
         int hopCount = 0;
 
+        if (currentRouter == null)
+        {
+            logger.Log($"[ERROR] Source node {packet.SourceId} not found!");
+            return;
+        }
+
         while (currentRouter != null)
         {
-            visualizer?.AnimatePacket(currentRouter.Id);
-            logger.Log($"packet is in {currentRouter.Id} router");
-
-            Thread.Sleep(1000);
+            visualizer?.AnimatePacket(currentRouter.Id); 
+            logger.Log($"[TRACE] Packet arrived at node {currentRouter.Id}");
+        
+            Thread.Sleep(800); 
 
             if (currentRouter.Id == packet.DestinationId)
             {
-                string successMsg = $"DESTINATION REACHED! Payload: {packet.Payload}";
-                logger.Log(successMsg);
-
-                Thread.Sleep(1500);
-                visualizer?.AnimatePacket(null!);
+                logger.Log($"[SUCCESS] Packet delivered to destination {packet.DestinationId}!");
                 return;
             }
 
             if (currentRouter.RoutingTable.TryGetValue(packet.DestinationId, out var entry))
             {
-                currentRouter = _routers.FirstOrDefault(r => r.Id == entry.NextHopId);
+                string nextHopId = entry.NextHopId.Split(',')[0].Trim();
+                logger.Log($"[FORWARD] Routing to {packet.DestinationId} via {nextHopId} (Cost: {entry.TotalCost})");
+                
+                currentRouter = _routers.FirstOrDefault(r => r.Id == nextHopId);
                 hopCount++;
             }
             else
             {
-                logger.Log($"Packet DROPPED at {currentRouter.Id}");
-                return;
+                logger.Log($"[DROP] No route found at {currentRouter.Id} for destination {packet.DestinationId}. Packet Dropped.");
+                break;
             }
 
-            if (hopCount > _routers.Count) return;
+            if (hopCount > _routers.Count * 2)
+            {
+                logger.Log("[ERROR] TTL Expired: Infinite loop detected!");
+                break;
+            }
         }
     }
 
-    public void DisconnectLink(string router1Id, string router2Id)
+    public void DisconnectLink(string r1Id, string r2Id)
     {
-        var r1 = _routers.FirstOrDefault(r => r.Id == router1Id);
-        var r2 = _routers.FirstOrDefault(r => r.Id == router2Id);
+        var router1 = _routers.FirstOrDefault(r => r.Id == r1Id);
+        var router2 = _routers.FirstOrDefault(r => r.Id == r2Id);
 
-        if (r1 != null && r2 != null)
+        if (router1 != null && router2 != null)
         {
-            logger.Log($"[FAILURE] Simulating link failure between {r1.Id} and {r2.Id}...");
-            r1.Disconnect(r2.Id);
-            r2.Disconnect(r1.Id);
-            floodingService.BroadcastLsaUpdate(r1);
-            floodingService.BroadcastLsaUpdate(r2);
+            router1.Neighbors.RemoveAll(l => l.DestinationId == r2Id);
+            router2.Neighbors.RemoveAll(l => l.DestinationId == r1Id);
 
-            visualizer?.UpdateTopology([.._routers]);
+            var lsa1 = floodingService.GenerateInitialLsa(router1);
+            var lsa2 = floodingService.GenerateInitialLsa(router2);
+
+            DeliverToNeighbors(router1, lsa1);
+            DeliverToNeighbors(router2, lsa2);
+
+            logger.Log($"[ALARM] Link failure detected: {r1Id} <-> {r2Id}. Network re-flooding started.");
         }
-        else
-            logger.Log("[ERROR] Routers not found for disconnection.");
     }
 }
