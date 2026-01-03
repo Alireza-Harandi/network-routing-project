@@ -6,7 +6,7 @@ namespace Routing.Logic;
 
 public class RipAlgorithm : IRoutingAlgorithm
 {
-    private const int Infinity = 16;
+    private const int Infinity = 100;
 
     public Dictionary<string, RoutingEntry> CalculateRoutingTable(Dictionary<string, Lsa> lsdb, string currentRouterId)
     {
