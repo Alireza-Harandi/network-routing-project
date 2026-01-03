@@ -30,9 +30,34 @@ abstract class Program
         networkManager.AddRouter(r4);
         networkManager.AddRouter(r5);
         
-        Console.WriteLine("Flooding ----");
+        Console.WriteLine("Flooding (Initial) ----");
         networkManager.StartDiscovery();
+        RunSimulationLoop(networkManager);
+        Console.WriteLine("\nCalculating Routing Tables (Initial) ----");
+        networkManager.ComputeAllRoutingTables();
+        Console.WriteLine("\nSending Packet (Normal State) ----");
+        // R1 -> R3 -> R2 -> R4 -> R5 : cost=9
+        var packet = new Packet("R1", "R5", "Normal Packet");
+        networkManager.SendPacket(packet);
 
+        Console.WriteLine("\n\n!!! LINK FAILURE SIMULATION !!!");
+        Console.WriteLine("Disconnecting R3 <---> R2 ----");
+        networkManager.DisconnectLink("R3", "R2");
+        Console.WriteLine("\nFlooding (Update Topology) ----");
+        RunSimulationLoop(networkManager);
+        Console.WriteLine("\nCalculating Routing Tables (New Topology) ----");
+        networkManager.ComputeAllRoutingTables();
+        Console.WriteLine("\nSending Packet (Recovered State) ----");
+        // R1 -> R3 -> R5 : cost = 6+5 = 11
+        // R1 -> R2 -> R4 -> R5 : cost = 12
+        var rescuePacket = new Packet("R1", "R5", "Rescue Packet");
+        networkManager.SendPacket(rescuePacket);
+        Console.WriteLine("\nFinish ---");
+        Console.ReadKey();
+    }
+    
+    static void RunSimulationLoop(NetworkManager networkManager)
+    {
         int ticks = 0;
         bool isStable = false;
         while (!isStable)
@@ -42,18 +67,11 @@ abstract class Program
             if (!activity)
             {
                 isStable = true;
-                Console.WriteLine($"\nNetwork Converged (Stable) after {ticks} ticks.");
+                Console.WriteLine($"Network Converged (Stable) after {ticks} ticks.");
             }
             else
                 Thread.Sleep(50);
         }
-        
-        Console.WriteLine("\nCalculating Routing Tables ----");
-        networkManager.ComputeAllRoutingTables();
-        Console.WriteLine("\nSending Packet ----");
-        var packet = new Packet("R1", "R5", "test");
-        networkManager.SendPacket(packet);
-        Console.WriteLine("\nFinish ---");
     }
     
     static void Connect(Router a, Router b, int cost)
