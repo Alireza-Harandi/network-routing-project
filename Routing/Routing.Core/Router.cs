@@ -13,4 +13,11 @@ public class Router(string id)
     {
         Neighbors.Add(new Link(neighborId, cost));
     }
+    
+    public void Disconnect(string neighborId)
+    {
+        var link = Neighbors.FirstOrDefault(l => l.DestinationId == neighborId);
+        if (link != null)
+            Neighbors.Remove(link);
+    }
 }
