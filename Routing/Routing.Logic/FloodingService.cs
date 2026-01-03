@@ -9,12 +9,11 @@ public class FloodingService(ILogger logger) : IFloodingService
     {
         var lsa = new Lsa(
             OriginId: router.Id,
-            SeqNumber: 1,
+            SeqNumber: router.CurrentLsaSeq++, 
             Neighbors: [..router.Neighbors]
         );
-
         router.Lsdb[router.Id] = lsa;
-        logger.Log($"[{router.Id}] Created initial LSA with Seq: 1");
+        logger.Log($"[{router.Id}] Created LSA with Seq: {lsa.SeqNumber}");
         return lsa;
     }
 
