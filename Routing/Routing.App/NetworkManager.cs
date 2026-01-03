@@ -4,7 +4,7 @@ using Routing.Logic;
 
 namespace Routing.App;
 
-public class NetworkManager(ILogger logger, IFloodingService floodingService)
+public class NetworkManager(ILogger logger, IFloodingService floodingService, INetworkVisualizer? visualizer = null)
 {
     private readonly List<Router> _routers = new();
 
@@ -41,6 +41,9 @@ public class NetworkManager(ILogger logger, IFloodingService floodingService)
             }
         }
 
+        if (hasActivity || _routers.Count > 0)
+            visualizer?.UpdateTopology([.._routers]);
+
         return hasActivity;
     }
 
@@ -52,7 +55,7 @@ public class NetworkManager(ILogger logger, IFloodingService floodingService)
             neighbor?.IncomingLsaQueue.Enqueue(lsa);
         }
     }
-    
+
     public void ComputeAllRoutingTables()
     {
         logger.Log("start dijkstra calculating for all routers...");
@@ -71,44 +74,46 @@ public class NetworkManager(ILogger logger, IFloodingService floodingService)
         logger.Log("all Routing Tables have been filled and calculated...");
     }
 
-
     public void SendPacket(Packet packet)
     {
-        logger.Log($"start sending packet from {packet.SourceId} to {packet.DestinationId} ");
+        string msg = $"Sending Packet: {packet.SourceId} -> {packet.DestinationId}";
+        logger.Log(msg);
+
         var currentRouter = _routers.FirstOrDefault(r => r.Id == packet.SourceId);
         int hopCount = 0;
 
         while (currentRouter != null)
         {
+            visualizer?.AnimatePacket(currentRouter.Id);
             logger.Log($"packet is in {currentRouter.Id} router");
+
+            Thread.Sleep(1000);
+
             if (currentRouter.Id == packet.DestinationId)
             {
-                logger.Log($"packet achieved the destination successfully! Message: {packet.Payload}");
+                string successMsg = $"DESTINATION REACHED! Payload: {packet.Payload}";
+                logger.Log(successMsg);
+
+                Thread.Sleep(1500);
+                visualizer?.AnimatePacket(null!);
                 return;
             }
 
             if (currentRouter.RoutingTable.TryGetValue(packet.DestinationId, out var entry))
             {
-                string nextHopId = entry.NextHopId;
-                logger.Log($"Routing: Destination {packet.DestinationId} -> Next Hop: {nextHopId} (Total Cost: {entry.TotalCost})");
-
-                currentRouter = _routers.FirstOrDefault(r => r.Id == nextHopId);
+                currentRouter = _routers.FirstOrDefault(r => r.Id == entry.NextHopId);
                 hopCount++;
             }
             else
             {
-                logger.Log($"Error: Route to destination {packet.DestinationId} not found in router {currentRouter.Id}! Packet dropped (Drop).");
+                logger.Log($"Packet DROPPED at {currentRouter.Id}");
                 return;
             }
 
-            if (hopCount > _routers.Count)
-            {
-                logger.Log("Error: packet is in loop!");
-                return;
-            }
+            if (hopCount > _routers.Count) return;
         }
     }
-    
+
     public void DisconnectLink(string router1Id, string router2Id)
     {
         var r1 = _routers.FirstOrDefault(r => r.Id == router1Id);
@@ -121,6 +126,8 @@ public class NetworkManager(ILogger logger, IFloodingService floodingService)
             r2.Disconnect(r1.Id);
             floodingService.BroadcastLsaUpdate(r1);
             floodingService.BroadcastLsaUpdate(r2);
+
+            visualizer?.UpdateTopology([.._routers]);
         }
         else
             logger.Log("[ERROR] Routers not found for disconnection.");
