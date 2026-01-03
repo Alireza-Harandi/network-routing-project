@@ -4,5 +4,6 @@ namespace Routing.Abstractions;
 
 public interface IFloodingService
 {
-    void ProcessLsa(Router router, LSA lsa);
+    void ProcessLsa(Router router, Lsa lsa);
+    Lsa GenerateInitialLsa(Router router);
 }
