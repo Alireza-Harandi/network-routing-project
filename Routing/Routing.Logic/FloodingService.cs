@@ -50,4 +50,21 @@ public class FloodingService(ILogger logger) : IFloodingService
         router.OutgoingQueue.Enqueue(lsaToFlood);
         logger.Log($"[{router.Id}] Flooding LSA from {lsaToFlood.OriginId} to neighbors queue.");
     }
+    
+    public void BroadcastLsaUpdate(Router router)
+    {
+        int currentSeq = 0;
+        if (router.Lsdb.TryGetValue(router.Id, out var myOldLsa))
+            currentSeq = myOldLsa.SeqNumber;
+        
+        var newLsa = new Lsa(
+            OriginId: router.Id,
+            SeqNumber: currentSeq + 1,
+            Neighbors: [..router.Neighbors]
+        );
+        
+        router.Lsdb[router.Id] = newLsa;
+        logger.Log($"[{router.Id}] Generated UPDATED LSA (Link Change) with Seq: {newLsa.SeqNumber}");
+        FloodToNeighbors(router, newLsa);
+    }
 }

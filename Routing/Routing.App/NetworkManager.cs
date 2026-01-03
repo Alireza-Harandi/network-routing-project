@@ -108,4 +108,21 @@ public class NetworkManager(ILogger logger, IFloodingService floodingService)
             }
         }
     }
+    
+    public void DisconnectLink(string router1Id, string router2Id)
+    {
+        var r1 = _routers.FirstOrDefault(r => r.Id == router1Id);
+        var r2 = _routers.FirstOrDefault(r => r.Id == router2Id);
+
+        if (r1 != null && r2 != null)
+        {
+            logger.Log($"[FAILURE] Simulating link failure between {r1.Id} and {r2.Id}...");
+            r1.Disconnect(r2.Id);
+            r2.Disconnect(r1.Id);
+            floodingService.BroadcastLsaUpdate(r1);
+            floodingService.BroadcastLsaUpdate(r2);
+        }
+        else
+            logger.Log("[ERROR] Routers not found for disconnection.");
+    }
 }
