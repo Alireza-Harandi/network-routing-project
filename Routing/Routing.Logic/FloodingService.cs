@@ -9,12 +9,11 @@ public class FloodingService(ILogger logger) : IFloodingService
     {
         var lsa = new Lsa(
             OriginId: router.Id,
-            SeqNumber: 1,
+            SeqNumber: router.CurrentLsaSeq++, 
             Neighbors: [..router.Neighbors]
         );
-
         router.Lsdb[router.Id] = lsa;
-        logger.Log($"[{router.Id}] Created initial LSA with Seq: 1");
+        logger.Log($"[{router.Id}] Created LSA with Seq: {lsa.SeqNumber}");
         return lsa;
     }
 
@@ -49,5 +48,22 @@ public class FloodingService(ILogger logger) : IFloodingService
     {
         router.OutgoingQueue.Enqueue(lsaToFlood);
         logger.Log($"[{router.Id}] Flooding LSA from {lsaToFlood.OriginId} to neighbors queue.");
+    }
+    
+    public void BroadcastLsaUpdate(Router router)
+    {
+        int currentSeq = 0;
+        if (router.Lsdb.TryGetValue(router.Id, out var myOldLsa))
+            currentSeq = myOldLsa.SeqNumber;
+        
+        var newLsa = new Lsa(
+            OriginId: router.Id,
+            SeqNumber: currentSeq + 1,
+            Neighbors: [..router.Neighbors]
+        );
+        
+        router.Lsdb[router.Id] = newLsa;
+        logger.Log($"[{router.Id}] Generated UPDATED LSA (Link Change) with Seq: {newLsa.SeqNumber}");
+        FloodToNeighbors(router, newLsa);
     }
 }
